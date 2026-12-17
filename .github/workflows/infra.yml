@@ -1,0 +1,107 @@
+name: Azure infrastructure
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'infra/**'
+      - 'docs/**'
+      - '.github/workflows/**'
+  push:
+    branches: [main]
+    paths:
+      - 'infra/**'
+      - 'docs/**'
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Azure CLI and Bicep
+        run: |
+          az bicep install
+          az bicep version
+          echo "$HOME/.azure/bin" >> "$GITHUB_PATH"
+      - name: Build and lint Bicep
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r file; do
+            echo "Validating $file"
+            bicep build "$file" --stdout >/dev/null
+            bicep lint "$file" --no-restore
+          done < <(find infra -name '*.bicep' -type f | sort)
+          while IFS= read -r file; do
+            echo "Validating parameters $file"
+            bicep build-params "$file" --stdout >/dev/null
+          done < <(find infra/environments -name '*.bicepparam' -type f | sort)
+      - name: Install PSRule for Azure
+        shell: pwsh
+        run: Install-Module PSRule.Rules.Azure -Scope CurrentUser -Force
+      - name: Evaluate Azure best practices
+        shell: pwsh
+        run: |
+          $env:PSRULE_CONFIGURATION_AZURE_BICEP_FILE_EXPANSION = 'true'
+          $env:PSRULE_CONFIGURATION_AZURE_PARAMETER_FILE_EXPANSION = 'true'
+          $results = Invoke-PSRule -InputPath infra -Module PSRule.Rules.Azure -Format File -Outcome Fail
+          if ($results | Where-Object { $_.Outcome -eq 'Fail' }) {
+            exit 1
+          }
+
+  what-if:
+    if: github.event_name == 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: infrastructure-preview
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Preview development deployment
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          az deployment group what-if \
+            --resource-group "$RESOURCE_GROUP" \
+            --template-file infra/main.bicep \
+            --parameters infra/environments/dev.bicepparam
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy production infrastructure
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          az deployment group create \
+            --name "reference-architecture-${GITHUB_SHA::12}" \
+            --resource-group "$RESOURCE_GROUP" \
+            --template-file infra/main.bicep \
+            --parameters infra/environments/prod.bicepparam
