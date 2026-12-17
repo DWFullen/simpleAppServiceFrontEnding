@@ -1,6 +1,6 @@
 # Private DNS handoff
 
-Agree on zone ownership and resolver topology before enabling private DNS resources. Set `deployPrivateDnsZones=true` only when this deployment is authorized to create and link the listed zones. Otherwise, the DNS owner must provide the zones and VNet links/records before deploying private endpoints. An endpoint without working private DNS is not a usable private origin.
+Agree on zone ownership and resolver topology before enabling private DNS resources. Set `deployPrivateDnsZones=true` only when this deployment is authorized to create and link the listed zones. Otherwise, the DNS owner must pre-create the zones and VNet links before deployment. The owner must create App Service and Key Vault records from the emitted private endpoint IPs after deployment (the private endpoint DNS zone groups are created only when the deployment owns the zones). Azure Monitor endpoint zone groups create records in the provided zones when AMPLS is enabled. An endpoint without working private DNS is not a usable private origin.
 
 ## Zones and records
 

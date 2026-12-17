@@ -11,7 +11,7 @@ This repository scaffolds an Azure-only, reusable Bicep architecture for a publi
 - [ ] Required `owner`, `env`, and `cost-center` values updated from placeholders.
 - [ ] A decision on `frontDoor` versus `appGateway`. For App Gateway, provision a TLS certificate in Key Vault and set a versionless certificate secret URI in `appGatewayCertificateSecretId`.
 - [ ] A private DNS owner. Set `deployPrivateDnsZones=true` only if this deployment is authorized to create and link the zones; otherwise have the DNS owner prepare the zones and links.
-- [ ] For GitHub deployment: configure the `infrastructure-preview` and `production` environments, set environment variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, and `AZURE_RESOURCE_GROUP`, and configure federated OIDC credentials. Do not configure long-lived Azure client secrets. Add required reviewers to the `production` environment.
+- [ ] For GitHub deployment: configure the `infrastructure-preview` and `production` environments, set environment variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID` in both; set `AZURE_DEV_RESOURCE_GROUP` in preview and `AZURE_PROD_RESOURCE_GROUP` in production; and configure federated OIDC credentials. Do not configure long-lived Azure client secrets. Add required reviewers to the `production` environment.
 - [ ] Configure alert action groups and operational ownership after deployment. The scaffold creates alert rules but does not choose recipients.
 
 ## Deploy locally
@@ -31,9 +31,9 @@ az deployment group create \
   --parameters infra/environments/dev.bicepparam
 ```
 
-`infra/environments/dev.bicepparam` and `prod.bicepparam` contain example values only. Replace CIDRs with allocated ranges and replace owner/cost-center placeholders. The App Gateway certificate URI is required when `edgeOption` is `appGateway`. Deploy the edge choice into a clean resource group or explicitly review cleanup when switching between edge options; incremental deployments do not delete resources from the previously selected branch.
+`infra/environments/dev.bicepparam` and `prod.bicepparam` contain example values only. Replace CIDRs with allocated ranges, owner/cost-center placeholders, and the example certificate URI before selecting `appGateway`. The certificate URI is required and must identify an existing Key Vault certificate secret. Deploy the edge choice into a clean resource group or explicitly review cleanup when switching between edge options; incremental deployments do not delete resources from the previously selected branch.
 
-The deployment outputs the App Service and Key Vault private endpoint IPs. Private DNS zone groups are created only when `deployPrivateDnsZones=true`; without managed or pre-existing zones and VNet links, private endpoint names will not resolve correctly.
+The deployment outputs the App Service and Key Vault private endpoint IPs. App Service and Key Vault private DNS zone groups are created only when `deployPrivateDnsZones=true`; without managed or pre-existing zones and VNet links, private endpoint names will not resolve correctly. The optional AMPLS endpoint uses the supplied Azure Monitor zones, which must already exist and be linked when `deployPrivateDnsZones=false`.
 
 ## CI/CD
 

@@ -36,6 +36,7 @@ param deployPrivateDnsZones bool = false
 param deployAmplS bool = false
 
 @description('Versionless Key Vault secret URI for the App Gateway TLS certificate. Required when edgeOption is appGateway.')
+@minLength(1)
 @secure()
 param appGatewayCertificateSecretId string
 
@@ -130,6 +131,7 @@ module ampls './modules/monitoring/ampls.bicep' = if (deployAmplS) {
     privateEndpointSubnetId: network.outputs.privateEndpointSubnetId
     virtualNetworkId: network.outputs.virtualNetworkId
     privateDnsZoneNames: azureMonitorPrivateDnsZones
+    deployPrivateDnsZones: deployPrivateDnsZones
     tags: tags
   }
 }

@@ -8,4 +8,4 @@ param edgeOption = 'frontDoor'
 param zoneRedundant = true
 param deployPrivateDnsZones = false
 param deployAmplS = false
-param appGatewayCertificateSecretId = ''
+param appGatewayCertificateSecretId = 'https://REPLACE-WITH-VAULT.vault.azure.net/secrets/REPLACE-WITH-CERTIFICATE-NAME'

@@ -42,6 +42,19 @@ resource integrationNsg 'Microsoft.Network/networkSecurityGroups@2023-09-01' = {
         }
       }
       {
+        name: 'AllowAzureDns'
+        properties: {
+          priority: 1020
+          direction: 'Outbound'
+          access: 'Allow'
+          protocol: '*'
+          sourceAddressPrefix: '*'
+          sourcePortRange: '*'
+          destinationAddressPrefix: 'AzurePlatformDNS'
+          destinationPortRange: '53'
+        }
+      }
+      {
         name: 'AllowAzureMonitorHttps'
         properties: {
           priority: 1050
@@ -52,6 +65,19 @@ resource integrationNsg 'Microsoft.Network/networkSecurityGroups@2023-09-01' = {
           sourcePortRange: '*'
           destinationAddressPrefix: 'AzureMonitor'
           destinationPortRange: '443'
+        }
+      }
+      {
+        name: 'AllowAzureDns'
+        properties: {
+          priority: 1020
+          direction: 'Outbound'
+          access: 'Allow'
+          protocol: '*'
+          sourceAddressPrefix: '*'
+          sourcePortRange: '*'
+          destinationAddressPrefix: 'AzurePlatformDNS'
+          destinationPortRange: '53'
         }
       }
       {
@@ -210,6 +236,19 @@ resource edgeNsg 'Microsoft.Network/networkSecurityGroups@2023-09-01' = {
           sourcePortRange: '*'
           destinationAddressPrefix: 'VirtualNetwork'
           destinationPortRange: '*'
+        }
+      }
+      {
+        name: 'AllowAzureDns'
+        properties: {
+          priority: 1020
+          direction: 'Outbound'
+          access: 'Allow'
+          protocol: '*'
+          sourceAddressPrefix: '*'
+          sourcePortRange: '*'
+          destinationAddressPrefix: 'AzurePlatformDNS'
+          destinationPortRange: '53'
         }
       }
       {
