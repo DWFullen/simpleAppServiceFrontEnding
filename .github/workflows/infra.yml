@@ -52,8 +52,8 @@ jobs:
         run: |
           $env:PSRULE_CONFIGURATION_AZURE_BICEP_FILE_EXPANSION = 'true'
           $env:PSRULE_CONFIGURATION_AZURE_PARAMETER_FILE_EXPANSION = 'true'
-          $results = Invoke-PSRule -InputPath infra -Module PSRule.Rules.Azure -Format File -Outcome Fail
-          if ($results | Where-Object { $_.Outcome -eq 'Fail' }) {
+          $results = Invoke-PSRule -InputPath infra -Module PSRule.Rules.Azure -Format File -Outcome Fail,Error
+          if ($results) {
             exit 1
           }
 

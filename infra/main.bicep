@@ -37,7 +37,7 @@ param deployAmplS bool = false
 
 @description('Versionless Key Vault secret URI for the App Gateway TLS certificate. Required when edgeOption is appGateway.')
 @secure()
-param appGatewayCertificateSecretId string = ''
+param appGatewayCertificateSecretId string
 
 @description('Optional Azure Monitor private DNS zones to create when deploying AMPLS.')
 param azureMonitorPrivateDnsZones array = [
